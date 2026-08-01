@@ -158,10 +158,8 @@ In the order I would actually do them:
 
 ```bash
 pip install -r microorganism-classifier/requirements.txt
-cd microorganism-classifier
-python -m uvicorn server.app:app --port 8000   # API
-cd web && npm install && npm run dev             # UI on :5173
-pytest                                           # 78 tests
+./run.sh                       # API :8000 + UI :5173, Ctrl-C stops both
+cd microorganism-classifier && pytest    # 78 tests
 ```
 
 The quantized model is committed, so inference works without training. Raw
