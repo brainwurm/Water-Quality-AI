@@ -159,7 +159,7 @@ In the order I would actually do them:
 ```bash
 pip install -r microorganism-classifier/requirements.txt
 cd microorganism-classifier
-python -m uvicorn server.app:app --port 8000     # API
+python -m uvicorn server.app:app --port 8000   # API
 cd web && npm install && npm run dev             # UI on :5173
 pytest                                           # 78 tests
 ```

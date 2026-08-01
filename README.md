@@ -83,17 +83,23 @@ inference works without training anything.
 
 ```bash
 pip install -r microorganism-classifier/requirements.txt
-cd microorganism-classifier
-
-# API on :8000
-python -m uvicorn server.app:app --port 8000
-
-# UI on :5173 (separate shell), proxies /api to the service
-cd web && npm install && npm run dev
+./run.sh
 ```
 
-Then open http://localhost:5173. `GET /health` reports readiness, which model
-is loaded, and the calibration constants in use.
+That brings up the API on `:8000` and the UI on `:5173`, waits until the model
+is actually loaded, opens the browser, and shuts both down cleanly on Ctrl-C.
+`--api-only` skips the UI; `--no-open` skips the browser.
+
+To run the pieces by hand instead:
+
+```bash
+cd microorganism-classifier
+python -m uvicorn server.app:app --port 8000    # API
+cd web && npm install && npm run dev            # UI, proxies /api to the API
+```
+
+`GET /health` reports readiness, which model is loaded, and the calibration
+constants in use.
 
 ### Training from scratch
 
