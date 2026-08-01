@@ -1,0 +1,27 @@
+# Core deep learning
+torch>=2.2
+torchvision>=0.17
+timm>=1.0.0
+
+# Data / numerics
+numpy>=1.26
+pillow>=10.0
+scikit-learn>=1.4
+pyyaml>=6.0
+tqdm>=4.66
+
+# Quantization + inference runtime
+onnx>=1.16
+onnxruntime>=1.18
+
+# Serving
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+
+# Evaluation / reporting
+matplotlib>=3.8
+seaborn>=0.13
+
+# Testing
+pytest>=8.0

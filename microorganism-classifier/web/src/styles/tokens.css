@@ -1,0 +1,150 @@
+/* Design tokens.
+ *
+ * The palette is achromatic by intent. Neutrals carry a faint cool bias
+ * (blue-green, borrowed from transmitted-light microscopy) so they read as
+ * chosen rather than as default grey. The tier colours are the only saturated
+ * values in the entire interface -- all of the boldness is spent there, on the
+ * one thing the user actually needs to read at a glance.
+ *
+ * Components must style through these tokens, never inside the media query,
+ * so the theme toggle can override the OS preference in both directions.
+ */
+
+:root {
+  /* Neutrals ------------------------------------------------------------ */
+  --ground: #f7f8f8;
+  --ground-deep: #eceeef;
+  --surface: #ffffff;
+  --ink: #0a0b0c;
+  --steel: #6e7478;
+  --haze: #d9dddf;
+  --hairline: rgba(10, 11, 12, 0.1);
+
+  /* Glass --------------------------------------------------------------- */
+  --glass-fill: rgba(255, 255, 255, 0.62);
+  --glass-fill-strong: rgba(255, 255, 255, 0.78);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-specular: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 8px 32px rgba(10, 11, 12, 0.12),
+                  0 1px 2px rgba(10, 11, 12, 0.06);
+  --glass-blur: blur(24px) saturate(1.6);
+
+  /* Semantic tiers ------------------------------------------------------ */
+  --safe: #2f8f66;
+  --caution: #b8701f;
+  --unsafe: #c0392c;
+  --unknown: #6e7478;
+  --safe-wash: rgba(47, 143, 102, 0.12);
+  --caution-wash: rgba(184, 112, 31, 0.12);
+  --unsafe-wash: rgba(192, 57, 44, 0.12);
+  --unknown-wash: rgba(110, 116, 120, 0.12);
+
+  /* Type ---------------------------------------------------------------- */
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', monospace;
+
+  --step--1: clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+  --step-0: clamp(0.875rem, 0.85rem + 0.15vw, 0.9375rem);
+  --step-1: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --step-2: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  --step-3: clamp(1.625rem, 1.4rem + 1vw, 2.125rem);
+
+  /* Space --------------------------------------------------------------- */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-5: 1.5rem;
+  --sp-6: 2rem;
+
+  --radius: 14px;
+  --radius-lg: 20px;
+  --rail-h: 52px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0a0b0c;
+    --ground-deep: #050607;
+    --surface: #16181a;
+    --ink: #f2f4f4;
+    --steel: #8a9094;
+    --haze: #2a2e31;
+    --hairline: rgba(242, 244, 244, 0.12);
+
+    --glass-fill: rgba(22, 24, 26, 0.58);
+    --glass-fill-strong: rgba(22, 24, 26, 0.78);
+    --glass-edge: rgba(255, 255, 255, 0.12);
+    --glass-specular: rgba(255, 255, 255, 0.16);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.5),
+                    0 1px 2px rgba(0, 0, 0, 0.4);
+
+    /* Lifted and slightly desaturated: the same hues at light-theme values
+     * vibrate badly against a near-black ground. */
+    --safe: #4fbf8b;
+    --caution: #e0a052;
+    --unsafe: #e8655a;
+    --unknown: #8a9094;
+    --safe-wash: rgba(79, 191, 139, 0.14);
+    --caution-wash: rgba(224, 160, 82, 0.14);
+    --unsafe-wash: rgba(232, 101, 90, 0.14);
+    --unknown-wash: rgba(138, 144, 148, 0.14);
+  }
+}
+
+/* The viewer's theme toggle stamps data-theme on the root, and it must win
+ * over the OS preference in both directions -- hence the full redefinition
+ * rather than a partial override. */
+:root[data-theme='light'] {
+  --ground: #f7f8f8;
+  --ground-deep: #eceeef;
+  --surface: #ffffff;
+  --ink: #0a0b0c;
+  --steel: #6e7478;
+  --haze: #d9dddf;
+  --hairline: rgba(10, 11, 12, 0.1);
+  --glass-fill: rgba(255, 255, 255, 0.62);
+  --glass-fill-strong: rgba(255, 255, 255, 0.78);
+  --glass-edge: rgba(255, 255, 255, 0.7);
+  --glass-specular: rgba(255, 255, 255, 0.9);
+  --glass-shadow: 0 8px 32px rgba(10, 11, 12, 0.12),
+                  0 1px 2px rgba(10, 11, 12, 0.06);
+  --safe: #2f8f66;
+  --caution: #b8701f;
+  --unsafe: #c0392c;
+  --unknown: #6e7478;
+  --safe-wash: rgba(47, 143, 102, 0.12);
+  --caution-wash: rgba(184, 112, 31, 0.12);
+  --unsafe-wash: rgba(192, 57, 44, 0.12);
+  --unknown-wash: rgba(110, 116, 120, 0.12);
+}
+
+:root[data-theme='dark'] {
+  --ground: #0a0b0c;
+  --ground-deep: #050607;
+  --surface: #16181a;
+  --ink: #f2f4f4;
+  --steel: #8a9094;
+  --haze: #2a2e31;
+  --hairline: rgba(242, 244, 244, 0.12);
+  --glass-fill: rgba(22, 24, 26, 0.58);
+  --glass-fill-strong: rgba(22, 24, 26, 0.78);
+  --glass-edge: rgba(255, 255, 255, 0.12);
+  --glass-specular: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.5),
+                  0 1px 2px rgba(0, 0, 0, 0.4);
+  --safe: #4fbf8b;
+  --caution: #e0a052;
+  --unsafe: #e8655a;
+  --unknown: #8a9094;
+  --safe-wash: rgba(79, 191, 139, 0.14);
+  --caution-wash: rgba(224, 160, 82, 0.14);
+  --unsafe-wash: rgba(232, 101, 90, 0.14);
+  --unknown-wash: rgba(138, 144, 148, 0.14);
+}
+
+/* Per-tier accent, set on a container via data-tier. */
+[data-tier='green'] { --tier: var(--safe); --tier-wash: var(--safe-wash); }
+[data-tier='orange'] { --tier: var(--caution); --tier-wash: var(--caution-wash); }
+[data-tier='red'] { --tier: var(--unsafe); --tier-wash: var(--unsafe-wash); }
+[data-tier='inconclusive'] { --tier: var(--unknown); --tier-wash: var(--unknown-wash); }

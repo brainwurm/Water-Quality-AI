@@ -1,0 +1,15 @@
+.DS_Store
+*.log
+
+# Machine-local agent settings (absolute paths, no value to a clone)
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/

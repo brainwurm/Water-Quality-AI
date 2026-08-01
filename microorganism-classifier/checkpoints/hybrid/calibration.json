@@ -1,0 +1,8 @@
+{
+  "temperature": 0.7622479200363159,
+  "ece_before": 0.13713857373584706,
+  "ece_after": 0.09071218182011402,
+  "energy_threshold": -4.51627779006958,
+  "energy_percentile": 99.5,
+  "false_abstain_rate": 0.005889281507656066
+}

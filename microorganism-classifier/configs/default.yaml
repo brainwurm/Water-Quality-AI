@@ -1,0 +1,98 @@
+# Default configuration for the hybrid CNN-Transformer microorganism classifier.
+# Every script reads this; nothing is hardcoded in the training loop.
+
+data:
+  manifest: data/manifest.csv
+  classes: data/classes.json
+  img_size: 224
+  batch_size: 32
+  num_workers: 4
+  # Rebalance sampling across classes. EMDS-7 and DiBaS differ several-fold in
+  # images per class, so uniform sampling starves the smaller species.
+  balanced_sampler: true
+
+augment:
+  hflip: 0.5
+  vflip: 0.5
+  rotation: 30
+  # Deliberately NOT raised to fight overfitting: hue carries the Gram-stain
+  # signal, so widening colour jitter corrupts the label rather than
+  # regularising. Extra capacity control comes from geometry and dropout.
+  color_jitter: 0.2
+  translate: 0.1
+  # Microscopy has no canonical orientation, so flips and full rotation are
+  # label-preserving here in a way they would not be for natural images.
+  #
+  # Scale/occlusion augmentation, both OFF. These were tried on 2026-07-31 at
+  # min_scale 0.7 / random_erasing 0.25 to close the baseline's 28-point
+  # train/val gap, and made the model clearly worse: macro-F1 85.77% -> 78.27%,
+  # val accuracy 69.5% -> 54.2%, early-stopped at epoch 43.
+  #
+  # The gap did not close, it *widened* (93/54 vs the baseline's 97/70), which
+  # is the signature of a train/eval distribution mismatch rather than
+  # over-regularisation: get_val_transforms does a plain resize, so training on
+  # 70%-scale crops teaches features the model is never evaluated on. Anything
+  # reintroduced here should be mild (min_scale >= 0.85) or matched by an
+  # equivalent centre-crop at eval. See checkpoints/_regularized_failed_20260731/.
+  min_scale: 1.0
+  random_erasing: 0.0
+
+model:
+  # resnet18, not efficientnet_b0, and the reason is quantization.
+  #
+  # EfficientNet is the smaller and stronger FP32 backbone, but it collapses
+  # under post-training INT8 quantization: measured on this pipeline it fell
+  # from 99.4% to 31.3% macro-F1, while the transformer half quantized with no
+  # loss at all. The cause is well known -- depthwise separable convolutions
+  # have per-channel activation ranges too wide for a per-tensor INT8 scale,
+  # and EfficientNet is built almost entirely from them.
+  #
+  # ResNet's plain convolutions and ReLU activations quantize cleanly. It costs
+  # about 2M more parameters and buys a model that actually survives INT8,
+  # which is the whole point of the exercise.
+  backbone: resnet18
+  pretrained: true
+  # Stage index 3 -> stride 16 -> 14x14 tokens at 224px.
+  # Stride 32 (7x7) loses the detail that separates DiBaS species.
+  out_index: 3
+  embed_dim: 256
+  depth: 4
+  num_heads: 8
+  mlp_ratio: 4.0
+  dropout: 0.1
+  # NOTE: 0.0, not 0.1, is what reproduces the shipped model. Until 2026-07-31
+  # this key was read from the config but never passed to the model, so every
+  # run before then trained with NO stochastic depth whatever it said here.
+  # DropPath is now wired up (hybrid_model.py), which makes this a live knob for
+  # the first time -- setting it to 0.1 would be a change, not a restoration.
+  drop_path: 0.0
+
+train:
+  # 50 reproduces the shipped model. Worth raising if you retrain: that run's
+  # best epoch was 49 of 50, i.e. it was still improving when the budget ran
+  # out. CosineAnnealingLR uses T_max=epochs, so this must be set before a run
+  # starts -- it cannot be changed on a --resume without desyncing the LR.
+  epochs: 50
+  lr: 0.0003
+  backbone_lr_mult: 0.1
+  weight_decay: 0.01
+  label_smoothing: 0.1
+  grad_clip: 1.0
+  # Transformer starts from random init; letting it backprop into pretrained
+  # CNN weights on step 1 destroys them. Freeze the backbone until it settles.
+  freeze_backbone_epochs: 3
+  early_stop_patience: 10
+  amp: true
+  seed: 42
+  checkpoint_dir: checkpoints/hybrid
+
+inference:
+  # Calibrated max-probability below this -> Inconclusive, never a tier.
+  confidence_threshold: 0.55
+  # Percentile of in-distribution validation energy used as the abstain cutoff.
+  # This is the false-abstain dial: p95 refuses 1 valid reading in 20, which
+  # reads as a broken tool. The fitted value is stored with the checkpoint and
+  # always overrides any hand-written threshold, since energy is a logit-scale
+  # quantity that depends on the checkpoint.
+  energy_percentile: 99.5
+  top_k: 3

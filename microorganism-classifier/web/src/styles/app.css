@@ -1,0 +1,659 @@
+/* Sample Scope.
+ *
+ * The interface behaves like an optical instrument readout rather than a web
+ * page with a video element attached: the specimen is the ground, and every
+ * control floats above it on glass.
+ */
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body, #root { block-size: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--ground);
+  -webkit-font-smoothing: antialiased;
+  /* The page itself must never scroll sideways; wide content scrolls inside
+   * its own container. */
+  overflow-x: hidden;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:where(a, button, select, input, summary):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Glass ------------------------------------------------------------------ */
+
+.glass {
+  position: relative;
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+/* A faint specular highlight along the top edge -- what makes it read as a
+ * pane of glass rather than a translucent rectangle. */
+.glass::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--glass-specular) 25%,
+    var(--glass-specular) 75%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+/* Firefox and older Safari get an opaque surface instead of an unreadable
+ * transparent one. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--glass-fill-strong); }
+}
+
+/* Layout ----------------------------------------------------------------- */
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  block-size: 100dvh;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--ground) 0%, var(--ground-deep) 100%);
+}
+
+.stage {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-block-size: 0;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  padding-block-end: max(var(--sp-3), env(safe-area-inset-bottom));
+}
+
+.stage__viewport {
+  position: relative;
+  min-block-size: 0;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* Top rail --------------------------------------------------------------- */
+
+.rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-block-size: var(--rail-h);
+  padding-inline: var(--sp-4);
+  padding-block-start: env(safe-area-inset-top);
+  border-inline: 0;
+  border-block-start: 0;
+}
+
+.rail__identity {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+/* An aperture mark: concentric rings, the instrument's own vernacular. */
+.rail__mark {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  box-shadow: inset 0 0 0 3px var(--ground);
+  flex-shrink: 0;
+}
+
+.rail__name {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rail__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+.rail__select {
+  font: inherit;
+  font-size: var(--step--1);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 4px var(--sp-2);
+  max-inline-size: 11rem;
+  cursor: pointer;
+}
+
+.rail__icon-button {
+  font-size: var(--step-0);
+  line-height: 1;
+  color: var(--steel);
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+
+.rail__icon-button:hover { color: var(--ink); }
+
+.rail__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--steel);
+  white-space: nowrap;
+}
+
+.rail__dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--steel);
+  flex-shrink: 0;
+}
+
+.rail__status--ready .rail__dot { background: var(--safe); }
+.rail__status--offline .rail__dot { background: var(--unsafe); }
+
+/* Viewport --------------------------------------------------------------- */
+
+.viewport {
+  position: relative;
+  block-size: 100%;
+  background: var(--ground-deep);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+/* Stacked rather than strolled through the flow: only one of the two is ever
+ * visible, and absolute positioning keeps the hidden one from reserving space. */
+.viewport__video,
+.viewport__still {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* `display` on the rule above would otherwise beat the `hidden` attribute and
+ * leave the stopped camera occupying the frame. */
+.viewport__video[hidden] { display: none; }
+
+.viewport__placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-5);
+  text-align: center;
+}
+
+.viewport__placeholder-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  max-inline-size: 34ch;
+}
+
+.viewport__placeholder-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--steel);
+}
+
+.viewport__placeholder-text {
+  margin: 0;
+  color: var(--steel);
+  text-wrap: pretty;
+}
+
+/* Marks the square centre crop that is actually sent for analysis, so the
+ * framing the user sees is the framing the model receives. */
+.viewport__reticle {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  aspect-ratio: 1;
+  block-size: min(76%, 76vw);
+  pointer-events: none;
+}
+
+.viewport__corner {
+  position: absolute;
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1.5px solid var(--glass-edge);
+  opacity: 0.75;
+}
+
+.viewport__corner--tl { inset-block-start: 0; inset-inline-start: 0; border-width: 1.5px 0 0 1.5px; }
+.viewport__corner--tr { inset-block-start: 0; inset-inline-end: 0; border-width: 1.5px 1.5px 0 0; }
+.viewport__corner--bl { inset-block-end: 0; inset-inline-start: 0; border-width: 0 0 1.5px 1.5px; }
+.viewport__corner--br { inset-block-end: 0; inset-inline-end: 0; border-width: 0 1.5px 1.5px 0; }
+
+.viewport.is-dragging { border-color: var(--ink); }
+
+.viewport__drop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--glass-fill-strong);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+/* Tier chip -------------------------------------------------------------- */
+
+.stage__chip {
+  position: absolute;
+  inset-block-start: var(--sp-3);
+  inset-inline-start: var(--sp-3);
+  max-inline-size: calc(100% - var(--sp-3) * 2);
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-3);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* Severity reads before any text is parsed. */
+.chip__stripe {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  background: var(--tier);
+}
+
+.chip__mark {
+  display: grid;
+  place-items: center;
+  color: var(--tier);
+  flex-shrink: 0;
+}
+
+.chip__text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.chip__label {
+  font-size: var(--step--1);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--tier);
+  text-transform: uppercase;
+}
+
+.chip__organism {
+  font-size: var(--step-0);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip__confidence {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-inline-start: var(--sp-3);
+  border-inline-start: 1px solid var(--hairline);
+  flex-shrink: 0;
+}
+
+.chip__confidence-value {
+  font-family: var(--font-mono);
+  font-size: var(--step-1);
+  font-weight: 500;
+  /* Digits change in place on a live feed; without tabular figures the
+   * readout jitters on every frame. */
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.chip__pct { font-size: 0.7em; color: var(--steel); }
+
+.chip__confidence-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--steel);
+}
+
+.chip--idle .chip__label { color: var(--steel); }
+
+.chip__pulse {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--steel);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+/* Controls --------------------------------------------------------------- */
+
+.controls {
+  position: absolute;
+  inset-block-end: var(--sp-3);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border-radius: 999px;
+}
+
+.button {
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: var(--sp-2) var(--sp-4);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.button:hover { background: var(--tier-wash, var(--hairline)); }
+
+.button--primary {
+  color: var(--ground);
+  background: var(--ink);
+  border-color: transparent;
+}
+
+.button--primary:hover { opacity: 0.85; background: var(--ink); }
+
+.button--active {
+  color: var(--unsafe);
+  border-color: var(--unsafe);
+  background: var(--unsafe-wash);
+}
+
+.button--quiet { color: var(--steel); }
+
+/* Analysis panel --------------------------------------------------------- */
+
+.panel {
+  border-radius: var(--radius-lg);
+  padding: var(--sp-4) var(--sp-5) var(--sp-4);
+  overflow: hidden;
+}
+
+.panel__handle {
+  display: none;
+  inline-size: 100%;
+  background: transparent;
+  border: 0;
+  padding: var(--sp-1) 0 var(--sp-3);
+  cursor: pointer;
+}
+
+.panel__grip {
+  display: block;
+  inline-size: 36px;
+  block-size: 4px;
+  margin-inline: auto;
+  border-radius: 999px;
+  background: var(--haze);
+}
+
+.panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-block-size: 38dvh;
+  overflow-y: auto;
+}
+
+.panel__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.panel__mark { color: var(--tier); translate: 0 3px; flex-shrink: 0; }
+
+.panel__headline {
+  margin: 0;
+  font-size: var(--step-2);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.panel__taxon {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0;
+}
+
+.panel__taxon-name {
+  font-style: italic;
+  font-weight: 500;
+}
+
+.panel__taxon-meta {
+  font-size: var(--step--1);
+  color: var(--steel);
+}
+
+.panel__tag {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--steel);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.panel__prose {
+  margin: 0;
+  /* Held near 65 characters so the explanation stays readable even when the
+   * panel spans a wide desktop viewport. */
+  max-inline-size: 68ch;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.panel__reasons {
+  margin: 0;
+  padding-inline-start: var(--sp-4);
+  max-inline-size: 68ch;
+  font-size: var(--step--1);
+  color: var(--steel);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.panel__details { font-size: var(--step--1); }
+
+.panel__details summary {
+  cursor: pointer;
+  color: var(--steel);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 0.6875rem;
+}
+
+.panel__candidates {
+  list-style: none;
+  margin: var(--sp-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-inline-size: 34rem;
+}
+
+.panel__candidates li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem auto;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.panel__candidate-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel__candidate-bar {
+  block-size: 3px;
+  background: var(--hairline);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.panel__candidate-bar > span {
+  display: block;
+  block-size: 100%;
+  background: var(--steel);
+}
+
+.panel__candidate-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--steel);
+}
+
+.panel__error strong { color: var(--unsafe); }
+.panel__error p { margin: var(--sp-2) 0 0; color: var(--steel); font-size: var(--step--1); }
+.panel__error code { font-family: var(--font-mono); font-size: 0.9em; }
+
+.panel__empty { display: flex; flex-direction: column; gap: var(--sp-2); }
+
+/* Persistent, not dismissible: the limits of the tool travel with every
+ * result it produces. */
+.panel__disclaimer {
+  margin: 0;
+  padding-block-start: var(--sp-3);
+  border-block-start: 1px solid var(--hairline);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--steel);
+  max-inline-size: 78ch;
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (min-width: 900px) {
+  .stage {
+    grid-template-rows: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem);
+    padding: var(--sp-4);
+    gap: var(--sp-4);
+  }
+
+  .panel__body { max-block-size: none; }
+}
+
+/* The rail is the one row that cannot wrap, so on narrow screens it sheds
+ * content rather than pushing the page wider: the model summary collapses to
+ * its status dot and the camera picker gives up fixed width. */
+@media (max-width: 599px) {
+  .rail { padding-inline: var(--sp-3); gap: var(--sp-2); }
+  .rail__status-text { display: none; }
+  .rail__select { max-inline-size: 7.5rem; }
+  .rail__identity { flex-shrink: 1; }
+  .rail__controls { flex-shrink: 0; }
+}
+
+@media (max-width: 899px) {
+  .panel { padding-block-start: var(--sp-2); }
+  .panel__handle { display: block; }
+
+  /* Peek state: the verdict stays visible while the viewport keeps most of
+   * the screen for adjusting the scope. */
+  .panel.is-peek .panel__body {
+    max-block-size: 4.5rem;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  }
+
+  .panel.is-peek .panel__disclaimer { display: none; }
+
+  .controls { inline-size: calc(100% - var(--sp-5)); justify-content: center; }
+  .button { flex: 1 1 auto; text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

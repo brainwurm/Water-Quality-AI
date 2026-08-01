@@ -1,0 +1,34 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.pytest_cache/
+*.tsbuildinfo
+
+# Raw datasets are third-party (DIBaS, EMDS-7) and are not redistributed here.
+# The manifest is regenerated from them by scripts/prepare_data.py.
+# classes.json IS tracked -- the server needs it to map indices to labels.
+#
+# No trailing slash: on this machine data/raw is a *symlink* to a location
+# outside iCloud, and `data/raw/` would not match it -- git would happily commit
+# a symlink pointing at an absolute path that exists on no other machine.
+data/raw
+data/manifest.csv
+
+# Training artifacts are large (73 MB per .pth) and are not tracked. The
+# exceptions below keep the repository *runnable*: the quantized ONNX graph the
+# server actually serves, its benchmark record, and the calibration constants.
+checkpoints/*
+!checkpoints/onnx/
+checkpoints/onnx/*
+!checkpoints/onnx/model_int8.onnx
+!checkpoints/onnx/model_meta.json
+!checkpoints/hybrid/
+checkpoints/hybrid/*
+!checkpoints/hybrid/calibration.json
+
+outputs/
+
+# Frontend
+web/node_modules/
+web/dist/
