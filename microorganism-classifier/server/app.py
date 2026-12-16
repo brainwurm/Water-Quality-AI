@@ -22,6 +22,14 @@ META_PATH = os.getenv('META_PATH', os.path.join(MODEL_DIR, 'model_meta.json'))
 KNOWLEDGE_PATH = os.getenv('KNOWLEDGE_PATH', 'knowledge/taxa.json')
 CONFIG_PATH = os.getenv('CONFIG_PATH', 'configs/default.yaml')
 
+# CPU by default, even on Apple silicon where CoreML is available. CoreML
+# absorbs only 140 of the graph's 950 nodes and splits the rest into ~70
+# partitions, so it measures ~4x slower than CPU here (27ms vs 7.4ms) and
+# shifts confidences slightly. CPU is also the provider the INT8 accuracy
+# benchmark in model_meta.json ran under, so this serves the artifact that
+# was actually signed off. Override with PROVIDERS to measure the difference.
+PROVIDERS = [p for p in os.getenv('PROVIDERS', 'CPUExecutionProvider').split(',') if p]
+
 # Frames arrive roughly twice a second from the live view, so the cap is sized
 # for a JPEG still rather than a file upload of any kind.
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
@@ -56,6 +64,7 @@ async def lifespan(_: FastAPI):
             # logit scale of the checkpoint actually being served.
             energy_threshold=None,
             top_k=inference_cfg.get('top_k', 3),
+            providers=PROVIDERS,
         )
         load_error = None
         print(f'Loaded {path} on {engine.provider}')
