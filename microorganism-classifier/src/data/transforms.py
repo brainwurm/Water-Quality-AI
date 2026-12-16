@@ -1,7 +1,8 @@
-from torchvision import transforms
-
 # ImageNet statistics -- the CNN backbone is pretrained on ImageNet, so its
-# input normalisation has to match.
+# input normalisation has to match. They are plain constants on purpose: the
+# server imports them for its numpy preprocessing, so this module has to be
+# importable without torchvision installed. torchvision is imported inside the
+# two transform builders below, which only training and evaluation call.
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
 
@@ -17,6 +18,8 @@ def get_train_transforms(img_size=224, augment=None):
     choice -- when more regularisation is needed, take it from the geometric
     augmentations below rather than by widening colour.
     """
+    from torchvision import transforms
+
     augment = augment or {}
 
     # Random-resized cropping is the strongest regulariser available here. A
@@ -70,6 +73,8 @@ def get_val_transforms(img_size=224):
     Also used for quantization calibration and by the server, so that what the
     model sees at deployment is exactly what it saw at evaluation.
     """
+    from torchvision import transforms
+
     return transforms.Compose([
         transforms.Resize((img_size, img_size)),
         transforms.ToTensor(),

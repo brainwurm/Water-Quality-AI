@@ -2,8 +2,12 @@ import os
 import random
 
 import numpy as np
-import torch
 import yaml
+
+# torch is imported lazily by the two functions below that actually need it.
+# Serving runs the ONNX graph and never touches them, and engine.py's numpy
+# preprocessing exists precisely to keep torch out of the deployment image --
+# an eager import here would have put it back in.
 
 
 def load_config(path='configs/default.yaml'):
@@ -12,6 +16,8 @@ def load_config(path='configs/default.yaml'):
 
 
 def set_seed(seed):
+    import torch
+
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -24,6 +30,8 @@ def get_device(prefer=None):
     Apple silicon exposes MPS rather than CUDA, so checking only for CUDA -- as
     the original training script did -- silently falls back to CPU here.
     """
+    import torch
+
     if prefer:
         return torch.device(prefer)
     if torch.cuda.is_available():

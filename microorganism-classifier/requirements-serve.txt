@@ -1,0 +1,14 @@
+# Serving only. Deliberately excludes torch and torchvision: the server runs
+# the ONNX graph under onnxruntime and reimplements preprocessing in numpy, so
+# the deployment image does not need a training stack. ~135 MB installed.
+#
+# Use requirements.txt instead to train, quantize, or benchmark.
+
+onnxruntime>=1.18
+numpy>=1.26
+pillow>=10.0
+pyyaml>=6.0
+
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
