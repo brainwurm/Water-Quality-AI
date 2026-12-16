@@ -36,6 +36,38 @@ the system declines about **26.5%** of inputs and is **80.1%** accurate on the
 ones it answers — versus 40.0% on the ones it refuses. The gate is doing real
 work rather than decorating the output.
 
+### Held-out accuracy on the labelled half
+
+The 70.0% top-1 above spans all 66 classes, including the 33 sparse EMDS-7
+group codes. Scored on DIBaS alone -- the half with verified species names, and
+the only half that can show a user an actual organism -- the same served INT8
+model reaches **93.6% top-1 on its 110 held-out test images** (32 species, 0%
+abstain).
+
+**This is a narrower slice, not an improvement.** The model is unchanged; the
+denominator is different. Both numbers are real, and the distance between them
+*is* the EMDS-7 label problem rather than a tuning failure. They are reported
+together because either one alone misrepresents the system.
+
+Seven of the 110 are confidently wrong. The one that matters is
+*Listeria monocytogenes* -> *Staphylococcus epidermidis* at 78% confidence: a
+red-tier pathogen reported as orange. An aggregate accuracy number does not
+show you that; reading the per-image failures does.
+
+### Execution provider
+
+CoreML is available on Apple silicon and is the wrong choice here. It absorbs
+140 of the graph's 950 nodes and splits the remainder across ~70 partitions:
+
+| Provider | p50 latency | Matches the accuracy gate? |
+|---|---|---|
+| CPU | **7.4 ms** | yes |
+| CoreML | 27.0 ms | no -- shifts confidences |
+
+The server defaults to CPU, which is also the provider `model_meta.json`
+records the INT8 accuracy gate running under, so what ships is the artifact
+that was actually signed off. `PROVIDERS` overrides it.
+
 ---
 
 ## Architecture
@@ -78,13 +110,22 @@ survivable:
 
 ## Quick start
 
-Requires Python 3.14 and Node 20+. The quantized model is committed, so
+Requires Python 3.12 and Node 20+. The quantized model is committed, so
 inference works without training anything.
 
+Serving needs neither torch nor torchvision. The ONNX graph runs under
+`onnxruntime` and preprocessing is reimplemented in numpy, pinned against
+`get_val_transforms` by `test_engine.py` so the two cannot drift. A serving
+environment is six packages and ~135 MB.
+
 ```bash
-pip install -r microorganism-classifier/requirements.txt
+python3.12 -m venv .venv && . .venv/bin/activate
+pip install -r microorganism-classifier/requirements-serve.txt
 ./run.sh
 ```
+
+`requirements.txt` is the full environment, and is needed only to train,
+quantize, or benchmark.
 
 That brings up the API on `:8000` and the UI on `:5173`, waits until the model
 is actually loaded, opens the browser, and shuts both down cleanly on Ctrl-C.
@@ -142,6 +183,12 @@ Honest list, all measured:
 - **The energy OOD check never fires in practice.** It flagged 0.59% of
   validation images and caught none of six deliberately garbage inputs. Every
   abstain currently comes from the confidence gate alone.
+- **The green tier is unreachable.** All seven `green` entries in
+  `knowledge/taxa.json` are keyed to EMDS-7 *species* names, but the model's
+  EMDS-7 classes are `G001`-`G041` codes. 21 of 54 knowledge-base entries match
+  no class the model can predict, so no input can currently return "safe" --
+  every confident result is orange or red. Resolving the EMDS-7 mapping closes
+  this and the unconfirmed-taxonomy limitation in one change.
 - **INT8 damage is concentrated.** The aggregate passes, but
   *Staphylococcus epidermidis* drops from 80.0% to 33.3%. An average-based
   tolerance gate cannot see a single class collapsing.
